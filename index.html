@@ -1,0 +1,1627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hearthaven | Modern Architectural Real Estate &amp; Private Advisory</title>
+  <meta
+    name="description"
+    content="Find your dream home with Hearthaven. Explore verified modern villas, residences, and architectural properties with interactive 3D tours and dedicated advisors."
+  />
+
+  <!-- Fonts: Plus Jakarta Sans (Architectural Geometric Display) + Inter (Clean UI Body) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Design Tokens, Base Styles, and Architectural Components -->
+  <link rel="stylesheet" href="css/tokens.css?v=3" />
+  <link rel="stylesheet" href="css/base.css?v=3" />
+  <link rel="stylesheet" href="css/components.css?v=3" />
+
+  <!-- Tailwind CSS Play CDN + Custom Brand Theme Configuration -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            limebrand: '#90FF68',
+            limehover: '#7CF052',
+            ink: '#0A0A0A',
+            surface: '#F5F5F4',
+            muted: '#6B6B66'
+          },
+          fontFamily: {
+            display: ['"Plus Jakarta Sans"', 'sans-serif'],
+            sans: ['Inter', 'sans-serif']
+          },
+          screens: {
+            xs: '375px',
+            '3xl': '1720px'
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- Non-blocking Libraries: Lenis Smooth Scroll, GSAP + ScrollTrigger, Three.js, App Modules & Alpine.js -->
+  <script defer src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+  <script defer src="js/data.js?v=3"></script>
+  <script defer src="js/scene3d.js?v=3"></script>
+  <script defer src="js/animations.js?v=3"></script>
+  <script defer src="js/app.js?v=3"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+</head>
+
+<body
+  x-data="hearthavenApp()"
+  @keydown.escape.window="closeAllOverlays()"
+  class="bg-white text-ink font-sans antialiased selection:bg-limebrand selection:text-ink"
+>
+  <!-- Accessible Keyboard Skip Link -->
+  <a href="#main-content" class="skip-link">Skip to main content</a>
+
+  <!-- ======================================================================
+       HEADER / FLOATING NAVIGATION BAR
+       ====================================================================== -->
+  <header
+    class="hh-nav fixed inset-x-0 top-0 z-50"
+    :class="isScrolled ? 'hh-nav--scrolled py-3' : 'py-4 sm:py-5'"
+  >
+    <div class="hh-container relative z-20 flex items-center justify-between gap-3">
+      <!-- Brand Wordmark -->
+      <a
+        href="#home"
+        data-nav-managed
+        @click="navigateTo('home', $event)"
+        class="inline-flex items-center gap-0.5 font-display text-lg sm:text-xl font-bold tracking-tight shrink-0"
+        aria-label="Hearthaven Home"
+      >
+        <span class="text-limebrand drop-shadow-sm" :class="isScrolled ? 'text-[#287D0E]' : 'text-limebrand'">Heart</span><span :class="isScrolled ? 'text-ink' : 'text-white'">haven</span>
+      </a>
+
+      <!-- Desktop Center Pill Navigation with Smooth Sliding Indicator -->
+      <nav
+        x-ref="desktopNav"
+        aria-label="Primary Navigation"
+        class="relative hidden lg:flex items-center gap-1 rounded-full px-1.5 py-1.5 transition-colors"
+        :class="isScrolled
+          ? 'bg-surface border border-black/10'
+          : 'bg-black/30 backdrop-blur-md border border-white/20'"
+      >
+        <!-- GPU-Accelerated Sliding Active Pill -->
+        <span
+          aria-hidden="true"
+          class="hh-nav-pill-slider"
+          :class="isScrolled ? 'bg-ink shadow-sm' : 'bg-white shadow-sm'"
+          :style="navPillStyle"
+        ></span>
+
+        <template x-for="item in navItems" :key="item.id">
+          <a
+            :href="'#' + item.id"
+            :data-nav-id="item.id"
+            data-nav-managed
+            @click="navigateTo(item.id, $event)"
+            class="hh-nav-link px-4 py-2 rounded-full text-sm font-medium select-none"
+            :class="activeNav === item.id
+              ? (isScrolled ? 'text-white' : 'text-ink')
+              : (isScrolled ? 'text-ink/75 hover:text-ink' : 'text-white/90 hover:text-white')"
+            x-text="item.label"
+          ></a>
+        </template>
+      </nav>
+
+      <!-- Desktop Right Actions -->
+      <div class="hidden lg:flex items-center gap-2.5 shrink-0">
+        <button
+          type="button"
+          @click="openConsultModal(activeExpert.name, 'General Inquiry')"
+          class="min-h-[44px] px-5 py-2.5 rounded-full text-sm font-medium transition-colors"
+          :class="isScrolled
+            ? 'border border-black/15 text-ink hover:bg-surface'
+            : 'bg-white/15 text-white border border-white/25 backdrop-blur-md hover:bg-white/25'"
+        >
+          Contact
+        </button>
+        <button
+          type="button"
+          @click="openConsultModal(activeExpert.name, 'Schedule Property Tour')"
+          class="hh-btn-lime min-h-[44px] px-5 py-2.5 rounded-full text-sm"
+        >
+          Book Visit
+        </button>
+      </div>
+
+      <!-- Mobile & Tablet Controls (Explicitly labeled Menu button, >=44px tap target) -->
+      <div class="flex lg:hidden items-center gap-2">
+        <button
+          type="button"
+          @click="openConsultModal(activeExpert.name, 'Schedule Property Tour')"
+          class="hh-btn-lime hidden xs:inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-full text-xs sm:text-sm"
+        >
+          Book Visit
+        </button>
+        <button
+          type="button"
+          @click="mobileMenuOpen = !mobileMenuOpen"
+          :aria-expanded="mobileMenuOpen.toString()"
+          aria-controls="mobile-nav-drawer"
+          class="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full text-xs sm:text-sm font-semibold transition-colors"
+          :class="isScrolled
+            ? 'bg-ink text-white'
+            : 'bg-black/45 text-white border border-white/25 backdrop-blur-md'"
+        >
+          <span x-text="mobileMenuOpen ? 'Close' : 'Menu'"></span>
+          <svg
+            class="w-4 h-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path x-show="!mobileMenuOpen" d="M4 7h16M4 12h16M4 17h16" />
+            <path x-show="mobileMenuOpen" d="M6 6l12 12M18 6l-12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet Navigation Drawer -->
+    <div
+      id="mobile-nav-drawer"
+      x-show="mobileMenuOpen"
+      x-cloak
+      x-transition:enter="transition ease-out duration-200"
+      x-transition:enter-start="opacity-0 -translate-y-2"
+      x-transition:enter-end="opacity-100 translate-y-0"
+      x-transition:leave="transition ease-in duration-150"
+      x-transition:leave-start="opacity-100 translate-y-0"
+      x-transition:leave-end="opacity-0 -translate-y-2"
+      class="lg:hidden relative z-10 mt-3 mx-3 sm:mx-6 rounded-2xl bg-white text-ink border border-black/10 shadow-2xl p-4"
+    >
+      <nav aria-label="Mobile Navigation" class="grid grid-cols-2 gap-2">
+        <template x-for="item in navItems" :key="item.id">
+          <a
+            :href="'#' + item.id"
+            data-nav-managed
+            @click="navigateTo(item.id, $event)"
+            class="flex items-center min-h-[44px] px-4 rounded-xl text-sm font-medium transition-colors"
+            :class="activeNav === item.id ? 'bg-ink text-white' : 'bg-surface text-ink hover:bg-black/10'"
+            x-text="item.label"
+          ></a>
+        </template>
+      </nav>
+      <div class="mt-3 pt-3 border-t border-black/10 flex flex-col xs:flex-row gap-2">
+        <button
+          type="button"
+          @click="openConsultModal(activeExpert.name, 'General Inquiry')"
+          class="flex-1 min-h-[44px] px-4 py-2.5 rounded-full border border-black/15 text-sm font-semibold text-ink hover:bg-surface"
+        >
+          Contact Advisor
+        </button>
+        <button
+          type="button"
+          @click="openConsultModal(activeExpert.name, 'Schedule Property Tour')"
+          class="hh-btn-lime flex-1 min-h-[44px] px-4 py-2.5 rounded-full text-sm"
+        >
+          Book Private Visit
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <!-- ====================================================================
+         SECTION 1: FULL-BLEED ARCHITECTURAL HERO + INTERACTIVE 3D VILLA MODE
+         ==================================================================== -->
+    <section id="home" class="hh-hero pt-20 sm:pt-24 pb-6 sm:pb-8 lg:pb-10" data-surface="dark">
+      <!-- Primary Hero Photograph (LCP Priority) -->
+      <img
+        src="assets/images/hero-villa.jpg"
+        alt="Modern architectural two-story timber and glass residence surrounded by mature trees"
+        width="1800"
+        height="1125"
+        fetchpriority="high"
+        class="absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500"
+        :class="hero3dActive ? 'opacity-0 pointer-events-none' : 'opacity-100'"
+      />
+
+      <!-- Interactive Three.js 3D Architectural Villa Canvas Layer -->
+      <div
+        x-show="hero3dActive"
+        x-cloak
+        class="absolute inset-0 z-[15] transition-opacity duration-500"
+      >
+        <div
+          id="hero-3d-stage"
+          class="hh-canvas-stage"
+          role="img"
+          aria-label="Interactive 3D architectural model of the Hearthaven timber residence. Drag to rotate."
+        ></div>
+
+        <!-- Compact 3D Stage Controls (Aligned top-left inside container, never overlaps top-right Spotlight card) -->
+        <div class="hh-container absolute inset-x-0 top-20 sm:top-24 z-30 pointer-events-none">
+          <div class="flex flex-wrap items-center gap-2 max-w-[600px]">
+            <span class="hidden xl:inline-flex items-center gap-1.5 rounded-full bg-black/75 backdrop-blur-md text-white text-xs font-medium px-3.5 py-2 border border-white/15 pointer-events-auto">
+              Drag to Orbit 3D Villa
+            </span>
+            <button
+              type="button"
+              @click="toggleHero3DRotation()"
+              class="pointer-events-auto min-h-[40px] px-3.5 py-1.5 rounded-full bg-black/80 text-white text-xs font-semibold border border-white/20 hover:bg-black"
+              x-text="hero3dRotating ? 'Pause Spin' : 'Resume Spin'"
+            ></button>
+            <button
+              type="button"
+              @click="toggleHero3DLighting()"
+              class="pointer-events-auto min-h-[40px] px-3.5 py-1.5 rounded-full bg-black/80 text-white text-xs font-semibold border border-white/20 hover:bg-black"
+              x-text="hero3dSunset ? 'Daylight' : 'Sunset Mode'"
+            ></button>
+            <button
+              type="button"
+              @click="resetHero3DView()"
+              class="pointer-events-auto min-h-[40px] px-3.5 py-1.5 rounded-full bg-black/80 text-white text-xs font-semibold border border-white/20 hover:bg-black"
+            >
+              Reset Angle
+            </button>
+            <button
+              type="button"
+              @click="toggleHero3D()"
+              class="pointer-events-auto hh-btn-lime min-h-[40px] px-4 py-1.5 rounded-full text-xs"
+            >
+              Back to Photo
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contrast Scrim over Hero Photography -->
+      <div class="hh-hero__scrim" :class="hero3dActive ? 'opacity-25' : 'opacity-100'"></div>
+
+      <!-- Hero Content Container (pointer-events pass through to 3D orbit stage when 3D mode is active) -->
+      <div
+        class="hh-container relative flex-1 flex flex-col justify-between gap-6 sm:gap-8"
+        :class="hero3dActive ? 'z-20 pointer-events-none' : 'z-10'"
+      >
+        <!-- Upper Right: Interactive Architectural Hotspot + Floating Property Spotlight Card -->
+        <div class="flex justify-end items-start pt-2 sm:pt-4" data-hero-enter>
+          <div class="relative flex items-start gap-4 sm:gap-6 pointer-events-auto">
+            <!-- Clickable Architectural Hotspot Pin (Desktop & Tablet) -->
+            <button
+              type="button"
+              @click="toggleHero3D()"
+              :aria-label="hero3dActive ? 'Switch back to architectural photograph' : 'Inspect residence in interactive 3D mode'"
+              class="hidden md:grid hh-hotspot mt-12 shrink-0"
+              title="Toggle 3D Architectural Villa View"
+            ></button>
+
+            <!-- Floating White Spotlight Card -->
+            <div class="w-full max-w-[260px] sm:max-w-[295px] rounded-2xl bg-white text-ink p-4 sm:p-5 shadow-2xl border border-black/5">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <p class="font-display font-bold text-sm sm:text-[15px] leading-snug text-ink">
+                    Modern Timber Residence
+                  </p>
+                  <p class="text-xs text-muted mt-0.5">Malibu, CA, USA</p>
+                </div>
+                <button
+                  type="button"
+                  @click="toggleHero3D()"
+                  class="shrink-0 inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-bold transition-colors"
+                  :class="hero3dActive ? 'bg-ink text-limebrand' : 'bg-surface text-ink hover:bg-limebrand'"
+                >
+                  <span x-text="hero3dActive ? 'Photo' : '3D View'"></span>
+                </button>
+              </div>
+              <div class="mt-3 pt-3 border-t border-black/10 flex items-center justify-between gap-2">
+                <span class="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink">$750,000</span>
+                <button
+                  type="button"
+                  @click="openPropertyModal(properties[0], '3d')"
+                  class="text-xs font-semibold text-ink underline underline-offset-4 hover:text-black/70"
+                >
+                  Inspect
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Middle Row: Category Chips, Display Headline, and Supporting Copy -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 items-end gap-5 lg:gap-8 mt-auto pt-4 sm:pt-8">
+          <div class="lg:col-span-7" data-hero-enter>
+            <!-- 4 Crisp White Architectural Chips -->
+            <div class="pointer-events-auto flex flex-wrap items-center gap-2 mb-3.5 sm:mb-4">
+              <template x-for="tag in heroTags" :key="tag">
+                <button
+                  type="button"
+                  @click="selectHeroTag(tag)"
+                  class="min-h-[34px] px-3.5 py-1 rounded-full bg-white text-ink text-xs font-semibold tracking-tight shadow-sm hover:bg-limebrand transition-colors"
+                  x-text="tag"
+                ></button>
+              </template>
+            </div>
+
+            <!-- Main H1 -->
+            <h1
+              class="font-display font-bold text-white tracking-tight"
+              style="font-size: var(--text-hero); line-height: 1.07;"
+            >
+              Find Your Dream Home<br />
+              With <span class="text-limebrand">Hearthaven</span>
+            </h1>
+          </div>
+
+          <div class="lg:col-span-5 lg:pb-1" data-hero-enter>
+            <p class="text-white/95 text-sm sm:text-base leading-relaxed max-w-md lg:ml-auto drop-shadow-sm">
+              Discover architect-designed homes in prime neighborhoods, backed by trusted local advisors who guide every step from private tour to closing.
+            </p>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Floating White Property Search Card -->
+        <div class="hh-search-card pointer-events-auto p-4 sm:p-5 lg:p-6 text-ink" data-hero-enter>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-black/10">
+            <h2 class="font-display font-semibold text-sm sm:text-base text-ink">
+              Find The Perfect Place To Call Home
+            </h2>
+
+            <!-- Buy / Rent / Sell Segmented Toggle -->
+            <div
+              role="tablist"
+              aria-label="Listing transaction type"
+              class="inline-flex items-center self-start sm:self-auto rounded-full bg-surface p-1 gap-1"
+            >
+              <template x-for="mode in ['Buy', 'Rent', 'Sell']" :key="mode">
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="(listingMode === mode).toString()"
+                  @click="listingMode = mode"
+                  class="min-h-[36px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors"
+                  :class="listingMode === mode ? 'bg-limebrand text-ink shadow-sm' : 'text-ink/70 hover:text-ink'"
+                  x-text="mode"
+                ></button>
+              </template>
+            </div>
+          </div>
+
+          <form
+            @submit.prevent="applyHeroSearch()"
+            class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 sm:gap-4 items-end"
+          >
+            <!-- Location -->
+            <div class="lg:col-span-3">
+              <label for="search-location" class="block text-xs font-semibold text-ink mb-1.5">
+                Location
+              </label>
+              <select
+                id="search-location"
+                x-model="searchLocation"
+                class="w-full h-[46px] rounded-full bg-surface border border-transparent focus:border-ink px-4 text-sm text-ink transition-colors"
+              >
+                <template x-for="loc in locations" :key="loc">
+                  <option :value="loc" x-text="loc"></option>
+                </template>
+              </select>
+            </div>
+
+            <!-- Property Type -->
+            <div class="lg:col-span-3">
+              <label for="search-type" class="block text-xs font-semibold text-ink mb-1.5">
+                Property Type
+              </label>
+              <select
+                id="search-type"
+                x-model="searchType"
+                class="w-full h-[46px] rounded-full bg-surface border border-transparent focus:border-ink px-4 text-sm text-ink transition-colors"
+              >
+                <template x-for="cat in categories" :key="cat">
+                  <option :value="cat" x-text="cat"></option>
+                </template>
+              </select>
+            </div>
+
+            <!-- Budget Range -->
+            <div class="lg:col-span-3">
+              <label for="search-budget" class="block text-xs font-semibold text-ink mb-1.5">
+                Budget Range
+              </label>
+              <select
+                id="search-budget"
+                x-model="searchBudget"
+                class="w-full h-[46px] rounded-full bg-surface border border-transparent focus:border-ink px-4 text-sm text-ink transition-colors"
+              >
+                <template x-for="b in budgets" :key="b.id">
+                  <option :value="b.id" x-text="b.label"></option>
+                </template>
+              </select>
+            </div>
+
+            <!-- Search CTA -->
+            <div class="lg:col-span-3">
+              <button
+                type="submit"
+                class="hh-btn-dark w-full min-h-[46px] px-5 py-3 rounded-full text-sm inline-flex items-center justify-center gap-2"
+              >
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M20 20l-3.5-3.5" />
+                </svg>
+                <span>Search Property</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 2: KEY METRICS & EDITORIAL MISSION STATEMENT
+         ==================================================================== -->
+    <section id="about" style="padding-block: var(--section-py);">
+      <div class="hh-container">
+        <!-- 4-Column Metric Row (2x2 on phones & tablets, 4 across on desktop) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 pb-12 sm:pb-16 lg:pb-20 border-b border-black/10">
+          <template x-for="metric in stats" :key="metric.label">
+            <div class="flex flex-col gap-1.5">
+              <p
+                class="font-display font-bold tracking-tight text-ink"
+                style="font-size: var(--text-stat); line-height: 1.05;"
+                :data-stat-target="metric.value"
+                :data-stat-suffix="metric.suffix"
+                x-text="metric.value.toLocaleString('en-US') + metric.suffix"
+              ></p>
+              <p class="text-xs sm:text-sm text-muted font-medium" x-text="metric.label"></p>
+            </div>
+          </template>
+        </div>
+
+        <!-- Centered Editorial Mission Copy with Inline Tilted Architecture Mini-Photos -->
+        <div class="pt-12 sm:pt-16 lg:pt-20 max-w-5xl mx-auto text-center" data-reveal>
+          <p
+            class="font-display font-medium text-ink/55 tracking-tight"
+            style="font-size: var(--text-editorial); line-height: 1.42;"
+          >
+            <strong class="font-bold text-ink">At Hearthaven,</strong>
+            <img
+              src="assets/images/prop-linden.jpg"
+              alt=""
+              width="160"
+              height="96"
+              loading="lazy"
+              class="hh-inline-photo hh-inline-photo--tilt-left"
+            />
+            we believe that a home is more than just walls: it is where life happens. For over two decades, we have helped individuals and families find their right place to grow, rest, and thrive.
+            <strong class="font-bold text-ink">Our mission is simple:</strong>
+            <img
+              src="assets/images/prop-sunset-ridge.jpg"
+              alt=""
+              width="160"
+              height="96"
+              loading="lazy"
+              class="hh-inline-photo hh-inline-photo--tilt-right"
+            />
+            to deliver trust, comfort, and lasting value through every key we hand over.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 3: DISCOVER PROPERTIES TAILORED TO YOU
+         ==================================================================== -->
+    <section id="properties" style="padding-block: var(--section-py);" class="pt-4">
+      <div class="hh-container">
+        <div class="text-center max-w-2xl mx-auto mb-8 sm:mb-10" data-reveal>
+          <h2 class="font-display font-bold text-ink" style="font-size: var(--text-h2);">
+            Discover Properties Tailored To You
+          </h2>
+        </div>
+
+        <!-- Filter Pills Row + View All Lime Action -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 sm:gap-4 mb-8">
+          <div class="hh-scroll-pills" role="tablist" aria-label="Property categories">
+            <template x-for="category in categories" :key="category">
+              <button
+                type="button"
+                role="tab"
+                :aria-selected="(activeCategory === category).toString()"
+                @click="setCategory(category)"
+                class="shrink-0 min-h-[42px] px-4 sm:px-5 py-2 rounded-full text-xs sm:text-sm font-medium transition-colors"
+                :class="activeCategory === category
+                  ? 'bg-ink text-white'
+                  : 'bg-surface text-ink hover:bg-black/10'"
+                x-text="category"
+              ></button>
+            </template>
+          </div>
+
+          <div class="flex items-center justify-between md:justify-end gap-2.5 shrink-0">
+            <button
+              type="button"
+              x-show="hasActiveSearch || activeCategory !== 'All Properties'"
+              x-cloak
+              @click="resetFilters()"
+              class="min-h-[42px] px-4 py-2 rounded-full border border-black/15 text-xs sm:text-sm font-medium text-ink hover:bg-surface"
+            >
+              Reset Filters
+            </button>
+            <button
+              type="button"
+              @click="resetFilters()"
+              class="hh-btn-lime min-h-[42px] px-5 py-2 rounded-full text-xs sm:text-sm"
+            >
+              View All (<span x-text="properties.length"></span>)
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Filter Feedback Banner -->
+        <div
+          x-show="hasActiveSearch"
+          x-cloak
+          class="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-surface px-4 py-3 text-xs sm:text-sm text-ink"
+        >
+          <p>
+            Showing <strong x-text="filteredProperties.length"></strong>
+            <span x-text="filteredProperties.length === 1 ? 'residence' : 'residences'"></span>
+            for <strong x-text="listingMode"></strong>
+            <span x-show="searchLocation !== 'All Locations'"> in <strong x-text="searchLocation"></strong></span>
+          </p>
+          <button
+            type="button"
+            @click="resetFilters()"
+            class="font-semibold underline underline-offset-4 hover:text-black/70"
+          >
+            Clear search
+          </button>
+        </div>
+
+        <!-- 3-Column Responsive Property Cards Grid -->
+        <div
+          x-show="filteredProperties.length > 0"
+          class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 xl:gap-8"
+        >
+          <template x-for="property in filteredProperties" :key="property.id">
+            <article class="hh-property-card flex flex-col">
+              <!-- Image Frame -->
+              <div class="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-surface">
+                <img
+                  :src="property.image"
+                  :alt="property.alt"
+                  width="1200"
+                  height="750"
+                  loading="lazy"
+                  class="hh-property-card__img w-full h-full object-cover"
+                />
+
+                <!-- Price Pill (Bottom Left, Matching Reference) -->
+                <div class="absolute bottom-3 left-3 rounded-full bg-white/95 backdrop-blur-sm px-3.5 py-1.5 text-xs sm:text-sm font-display font-bold text-ink shadow-sm">
+                  <span x-text="listingMode === 'Rent' ? property.rentFormatted : property.priceFormatted"></span>
+                </div>
+
+                <!-- Interactive 3D Preview Trigger (Top Right) -->
+                <button
+                  type="button"
+                  @click="openPropertyModal(property, '3d')"
+                  :aria-label="'Open interactive 3D architectural model for ' + property.title"
+                  class="absolute top-3 right-3 min-h-[36px] px-3 py-1 rounded-full bg-ink/80 backdrop-blur-sm text-white text-xs font-semibold hover:bg-limebrand hover:text-ink transition-colors"
+                >
+                  3D Tour
+                </button>
+              </div>
+
+              <!-- Card Copy & Metadata -->
+              <div class="pt-4 flex-1 flex flex-col">
+                <div class="flex items-baseline justify-between gap-2">
+                  <h3 class="font-display font-bold text-base sm:text-lg text-ink" x-text="property.title"></h3>
+                  <span class="text-xs font-medium text-muted shrink-0" x-text="property.category"></span>
+                </div>
+
+                <p class="mt-1.5 text-sm text-muted leading-relaxed line-clamp-2" x-text="property.summary"></p>
+
+                <div class="mt-4 pt-3.5 border-t border-black/10 flex flex-wrap items-center justify-between gap-3">
+                  <div class="flex items-center gap-3 text-xs text-muted font-medium">
+                    <span class="inline-flex items-center gap-1">
+                      <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M12 21s-6-5.3-6-10a6 6 0 1112 0c0 4.7-6 10-6 10z" />
+                        <circle cx="12" cy="11" r="2" />
+                      </svg>
+                      <span x-text="property.location"></span>
+                    </span>
+                    <span x-text="property.beds + ' Beds · ' + property.baths + ' Baths'"></span>
+                  </div>
+
+                  <button
+                    type="button"
+                    @click="openPropertyModal(property, 'photo')"
+                    class="min-h-[38px] px-4 py-1.5 rounded-full border border-black/15 text-xs font-semibold text-ink hover:bg-ink hover:text-white transition-colors"
+                  >
+                    View Details
+                  </button>
+                </div>
+              </div>
+            </article>
+          </template>
+        </div>
+
+        <!-- Honest Empty State (When Filters Match Zero Properties) -->
+        <div
+          x-show="filteredProperties.length === 0"
+          x-cloak
+          class="rounded-3xl bg-surface border border-black/10 p-8 sm:p-12 text-center max-w-xl mx-auto"
+        >
+          <h3 class="font-display font-bold text-xl text-ink">No properties match those exact filters</h3>
+          <p class="mt-2 text-sm text-muted">
+            Try clearing your location or budget filter to explore all six featured architectural listings.
+          </p>
+          <button
+            type="button"
+            @click="resetFilters()"
+            class="hh-btn-dark mt-6 min-h-[44px] px-6 py-2.5 rounded-full text-sm"
+          >
+            Show All Properties
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 4: MEET OUR DEDICATED REAL ESTATE EXPERTS
+         ==================================================================== -->
+    <section id="experts" style="padding-block: var(--section-py);">
+      <div class="hh-container">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch" data-reveal>
+          <!-- Left Column: Featured Advisor Spotlight Card -->
+          <div class="lg:col-span-5">
+            <div class="relative h-full min-h-[450px] sm:min-h-[500px] rounded-[28px] bg-surface border border-black/5 overflow-hidden flex flex-col justify-between p-5 sm:p-7">
+              <!-- Subtle Architectural Roof Backdrop at Bottom -->
+              <img
+                src="assets/images/cta-villa.jpg"
+                alt=""
+                width="900"
+                height="500"
+                loading="lazy"
+                class="absolute inset-x-0 bottom-0 h-[56%] w-full object-cover opacity-25 pointer-events-none"
+              />
+              <div class="absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-black/45 via-black/15 to-transparent pointer-events-none"></div>
+
+              <!-- Top Brand & Role Strip -->
+              <div class="relative z-10 flex items-center justify-between gap-2">
+                <span class="font-display font-bold text-base sm:text-lg tracking-tight">
+                  <span class="text-[#287D0E]">Heart</span><span class="text-ink">haven</span>
+                </span>
+                <span
+                  class="rounded-full bg-white px-3.5 py-1 text-xs font-semibold text-ink border border-black/10"
+                  x-text="activeExpert.role"
+                ></span>
+              </div>
+
+              <!-- Headline & Bio -->
+              <div class="relative z-10 mt-5 max-w-sm">
+                <h3
+                  class="font-display font-bold text-xl sm:text-2xl text-ink leading-snug"
+                  x-text="activeExpert.headline"
+                ></h3>
+                <p class="mt-2 text-xs sm:text-sm text-ink/75 leading-relaxed" x-text="activeExpert.bio"></p>
+              </div>
+
+              <!-- Bottom Interactive Contact Card + Active Advisor Portrait -->
+              <div class="relative z-10 mt-8 grid grid-cols-1 xs:grid-cols-12 gap-4 items-end">
+                <!-- Floating White Contact Mini-Card -->
+                <div class="xs:col-span-7 rounded-2xl bg-white p-4 shadow-xl border border-black/5">
+                  <div class="flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      @click="openConsultModal(activeExpert.name, 'Private Advisory Call')"
+                      class="hh-btn-dark min-h-[38px] px-3.5 py-1.5 rounded-full text-xs"
+                    >
+                      Schedule Call
+                    </button>
+                    <button
+                      type="button"
+                      @click="openConsultModal(activeExpert.name, 'Direct Message')"
+                      :aria-label="'Contact ' + activeExpert.name"
+                      class="w-9 h-9 rounded-full bg-surface grid place-items-center text-ink hover:bg-limebrand transition-colors"
+                    >
+                      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M7 17L17 7M9 7h8v8" />
+                      </svg>
+                    </button>
+                  </div>
+
+                  <p class="mt-3 text-[11px] sm:text-xs text-muted truncate" x-text="activeExpert.email"></p>
+                  <div class="mt-2 pt-2 border-t border-black/10 flex items-center justify-between gap-2">
+                    <div>
+                      <p class="font-display font-bold text-sm text-ink" x-text="activeExpert.name"></p>
+                      <p class="text-[11px] text-muted" x-text="activeExpert.dealsClosed"></p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Framed Active Advisor Portrait -->
+                <div class="xs:col-span-5">
+                  <div class="aspect-square w-full max-w-[155px] xs:max-w-none ml-auto overflow-hidden rounded-2xl border-2 border-white shadow-xl bg-white">
+                    <img
+                      :src="activeExpert.image"
+                      :alt="activeExpert.alt"
+                      width="400"
+                      height="400"
+                      loading="lazy"
+                      class="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Controls, Heading, and 4 Selectable Expert Cards -->
+          <div class="lg:col-span-7 flex flex-col justify-between gap-8">
+            <div class="flex flex-col gap-5">
+              <!-- Top Right Slider Controls -->
+              <div class="flex items-center justify-between lg:justify-end gap-2">
+                <span class="lg:hidden text-xs font-semibold text-muted">
+                  Advisor <span x-text="activeExpertIndex + 1"></span> of <span x-text="experts.length"></span>
+                </span>
+                <div class="flex items-center gap-2">
+                  <button
+                    type="button"
+                    @click="prevExpert()"
+                    aria-label="Previous real estate expert"
+                    class="w-11 h-11 rounded-full border border-black/15 grid place-items-center text-ink hover:bg-ink hover:text-white transition-colors"
+                  >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M15 18l-6-6 6-6" />
+                    </svg>
+                  </button>
+                  <button
+                    type="button"
+                    @click="nextExpert()"
+                    aria-label="Next real estate expert"
+                    class="w-11 h-11 rounded-full border border-black/15 grid place-items-center text-ink hover:bg-ink hover:text-white transition-colors"
+                  >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M9 18l6-6-6-6" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Section Heading -->
+              <div class="text-left lg:text-center max-w-xl lg:mx-auto">
+                <h2 class="font-display font-bold text-ink" style="font-size: var(--text-h2);">
+                  Meet Our Dedicated Real Estate Experts
+                </h2>
+                <p class="mt-3 text-sm sm:text-base text-muted leading-relaxed">
+                  Every advisor brings deep local neighborhood knowledge, calm negotiation, and end-to-end transaction clarity. Select an expert below to view their focus.
+                </p>
+              </div>
+            </div>
+
+            <!-- 4-Card Selectable Expert Strip (2x2 on mobile/small phones, 4 cols on sm+) -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+              <template x-for="(expert, idx) in experts" :key="expert.id">
+                <button
+                  type="button"
+                  @click="selectExpert(idx)"
+                  :aria-pressed="(activeExpertIndex === idx).toString()"
+                  class="hh-expert-thumb text-left rounded-2xl border border-black/10 bg-white p-2.5 sm:p-3 flex flex-col gap-2.5"
+                  :class="activeExpertIndex === idx ? 'hh-expert-thumb--active' : 'hover:border-black/30'"
+                >
+                  <div class="aspect-square w-full overflow-hidden rounded-xl bg-surface">
+                    <img
+                      :src="expert.image"
+                      :alt="expert.alt"
+                      width="320"
+                      height="320"
+                      loading="lazy"
+                      class="w-full h-full object-cover object-top"
+                    />
+                  </div>
+                  <div class="flex items-center justify-between gap-1.5 w-full">
+                    <div class="min-w-0">
+                      <p class="font-display font-bold text-xs sm:text-sm text-ink truncate" x-text="expert.name.split(' ')[0]"></p>
+                      <p class="text-[11px] text-muted truncate" x-text="expert.role"></p>
+                    </div>
+                    <span
+                      class="w-6 h-6 rounded-full shrink-0 grid place-items-center text-[10px] font-bold"
+                      :class="activeExpertIndex === idx ? 'bg-limebrand text-ink' : 'bg-surface text-ink'"
+                      aria-hidden="true"
+                    >
+                      &#8599;
+                    </span>
+                  </div>
+                </button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 5: WHAT OUR CLIENTS SAY ABOUT HEARTHAVEN
+         ==================================================================== -->
+    <section id="testimonials" style="padding-block: var(--section-py);">
+      <div class="hh-container">
+        <!-- Centered Header + Overlapping Avatars -->
+        <div class="text-center max-w-xl mx-auto mb-10 sm:mb-12" data-reveal>
+          <h2 class="font-display font-bold text-ink" style="font-size: var(--text-h2);">
+            What Our Clients Say About Hearthaven
+          </h2>
+          <div class="mt-4 inline-flex items-center justify-center gap-3">
+            <div class="flex -space-x-2.5">
+              <img src="assets/images/expert-marcus.jpg" alt="" width="36" height="36" loading="lazy" class="w-9 h-9 rounded-full object-cover border-2 border-white" />
+              <img src="assets/images/expert-elena.jpg" alt="" width="36" height="36" loading="lazy" class="w-9 h-9 rounded-full object-cover border-2 border-white" />
+              <img src="assets/images/expert-aria.jpg" alt="" width="36" height="36" loading="lazy" class="w-9 h-9 rounded-full object-cover border-2 border-white" />
+            </div>
+            <p class="text-xs sm:text-sm text-muted text-left leading-snug">
+              Trusted by hundreds of<br class="hidden xs:inline" /> happy homeowners
+            </p>
+          </div>
+        </div>
+
+        <!-- Asymmetric 2-Row Editorial Proof Grid (Exact Match to Reference) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6" data-reveal>
+          <!-- Row 1 Left (Wider 8 cols): Dark Architectural Photo Quote Card -->
+          <article class="lg:col-span-8 relative min-h-[300px] sm:min-h-[360px] rounded-[26px] overflow-hidden bg-ink flex flex-col justify-between p-6 sm:p-8">
+            <img
+              src="assets/images/testimonial-porch.jpg"
+              alt="Sunlit modern timber and glass residence living space"
+              width="1200"
+              height="800"
+              loading="lazy"
+              class="absolute inset-0 w-full h-full object-cover"
+            />
+            <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/25"></div>
+
+            <span class="relative z-10 text-xs font-medium text-white/85">Verified Homeowner</span>
+
+            <div class="relative z-10 max-w-xl mt-auto">
+              <blockquote class="font-display font-semibold text-white text-xl sm:text-2xl lg:text-[26px] leading-snug">
+                "Hearthaven made my home purchase calm, transparent, and completely stress-free."
+              </blockquote>
+              <p class="mt-3 text-xs sm:text-sm text-white/80 font-medium">
+                Andre Pratama, Malibu Villa Buyer
+              </p>
+            </div>
+          </article>
+
+          <!-- Row 1 Right (4 cols): Signature Lime Green 94% Satisfaction Card -->
+          <article class="lg:col-span-4 rounded-[26px] bg-limebrand text-ink p-6 sm:p-8 flex flex-col justify-between min-h-[260px] sm:min-h-[360px]">
+            <span class="text-xs font-semibold text-ink/80">Client Satisfaction</span>
+            <div class="mt-8">
+              <p class="font-display font-extrabold text-5xl sm:text-6xl lg:text-7xl tracking-tight text-ink leading-none">
+                94%
+              </p>
+              <p class="mt-4 text-sm sm:text-base font-medium text-ink/90 leading-relaxed max-w-xs">
+                of clients recommend Hearthaven to their friends and family after closing.
+              </p>
+            </div>
+          </article>
+
+          <!-- Row 2 Left (4 cols): Case Study Card (Budi & Mira) -->
+          <article class="lg:col-span-4 flex flex-col justify-between rounded-[26px] bg-white border border-black/10 p-4 sm:p-5">
+            <div class="aspect-[16/10] w-full overflow-hidden rounded-2xl bg-surface">
+              <img
+                src="assets/images/testimonial-couple.jpg"
+                alt="Bright sunlit minimalist bedroom inside Budi and Mira's new home"
+                width="1000"
+                height="625"
+                loading="lazy"
+                class="w-full h-full object-cover"
+              />
+            </div>
+            <div class="pt-4">
+              <span class="text-xs font-semibold text-muted">Success Story</span>
+              <h3 class="mt-1 font-display font-bold text-lg sm:text-xl text-ink leading-snug">
+                How Budi &amp; Mira Found Their Dream Home in Just 10 Days
+              </h3>
+              <button
+                type="button"
+                @click="openStoryModal()"
+                class="mt-3 inline-flex items-center gap-1.5 min-h-[40px] text-xs sm:text-sm font-semibold text-ink underline underline-offset-4 hover:text-black/70"
+              >
+                <span>Read case study</span>
+                <span aria-hidden="true">&#8594;</span>
+              </button>
+            </div>
+          </article>
+
+          <!-- Row 2 Right (8 cols): Warm Soft-Grey Large Quote Card -->
+          <article class="lg:col-span-8 rounded-[26px] bg-surface p-6 sm:p-9 lg:p-11 flex flex-col justify-between min-h-[260px]">
+            <span class="text-xs font-semibold text-muted">Verified Buyer</span>
+            <blockquote class="mt-6 font-display font-semibold text-ink text-xl sm:text-2xl lg:text-[30px] leading-snug max-w-2xl">
+              "Thanks to Hearthaven, I could focus on my business while they handled inspections, negotiation, and closing paperwork. Truly professional service."
+            </blockquote>
+            <div class="mt-8 flex items-center justify-between gap-4 pt-4 border-t border-black/10">
+              <div>
+                <p class="font-display font-bold text-sm sm:text-base text-ink">Daniel Hartono</p>
+                <p class="text-xs text-muted">Founder &amp; Austin Residence Owner</p>
+              </div>
+              <span class="rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-ink border border-black/10">
+                Closed in 21 Days
+              </span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 6: YOUR QUESTIONS, ANSWERED CLEARLY (INTERACTIVE FAQ)
+         ==================================================================== -->
+    <section id="faq" style="padding-block: var(--section-py);">
+      <div class="hh-container">
+        <!-- Split Header -->
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-8" data-reveal>
+          <div class="max-w-xl">
+            <h2 class="font-display font-bold text-ink" style="font-size: var(--text-h2);">
+              Your Questions,<br />Answered Clearly
+            </h2>
+            <p class="mt-3 text-sm sm:text-base text-muted leading-relaxed">
+              Practical answers about buying, selling, and renting through Hearthaven. Click any card to highlight details, or ask our team directly.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            @click="openConsultModal(activeExpert.name, 'Question About Buying or Selling')"
+            class="hh-btn-lime self-start md:self-auto min-h-[46px] px-6 py-3 rounded-full text-sm inline-flex items-center gap-2 shrink-0"
+          >
+            <span>Contact Us</span>
+            <span aria-hidden="true">&#8594;</span>
+          </button>
+        </div>
+
+        <!-- Category Filter Tabs -->
+        <div class="hh-scroll-pills mb-7" role="tablist" aria-label="FAQ categories">
+          <template x-for="cat in faqCategories" :key="cat">
+            <button
+              type="button"
+              role="tab"
+              :aria-selected="(activeFaqCategory === cat).toString()"
+              @click="setFaqCategory(cat)"
+              class="shrink-0 min-h-[40px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors"
+              :class="activeFaqCategory === cat
+                ? 'bg-ink text-white'
+                : 'bg-surface text-ink hover:bg-black/10'"
+              x-text="cat"
+            ></button>
+          </template>
+        </div>
+
+        <!-- 3-Column Interactive FAQ Cards Grid -->
+        <div class="relative">
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+            <template x-for="faq in visibleFaqs" :key="faq.id">
+              <button
+                type="button"
+                @click="activeFaqId = faq.id"
+                :aria-expanded="(activeFaqId === faq.id).toString()"
+                class="hh-faq-card text-left rounded-2xl border p-5 sm:p-6 flex flex-col justify-between gap-4 min-h-[195px]"
+                :class="activeFaqId === faq.id
+                  ? 'hh-faq-card--active'
+                  : 'bg-white border-black/10 text-ink hover:border-black/25'"
+              >
+                <div>
+                  <!-- Circular Status Icon Badge (Lime on active dark card, matching reference) -->
+                  <span
+                    class="w-9 h-9 rounded-full inline-grid place-items-center text-xs font-display font-bold mb-4 transition-colors"
+                    :class="activeFaqId === faq.id ? 'bg-limebrand text-ink' : 'bg-surface text-ink'"
+                    x-text="'0' + faq.id"
+                  ></span>
+
+                  <h3
+                    class="font-display font-bold text-base sm:text-[17px] leading-snug"
+                    :class="activeFaqId === faq.id ? 'text-white' : 'text-ink'"
+                    x-text="faq.question"
+                  ></h3>
+
+                  <p
+                    class="mt-2.5 text-xs sm:text-sm leading-relaxed"
+                    :class="activeFaqId === faq.id ? 'text-white/80' : 'text-muted'"
+                    x-text="faq.answer"
+                  ></p>
+                </div>
+
+                <span
+                  class="text-[11px] font-semibold uppercase tracking-wide"
+                  :class="activeFaqId === faq.id ? 'text-limebrand' : 'text-ink/50'"
+                  x-text="faq.category"
+                ></span>
+              </button>
+            </template>
+          </div>
+
+          <!-- Expand / Collapse All Questions Control -->
+          <div
+            x-show="activeFaqCategory === 'All'"
+            class="mt-8 flex justify-center"
+          >
+            <button
+              type="button"
+              @click="showAllFaqs = !showAllFaqs"
+              class="hh-btn-dark min-h-[44px] px-6 py-2.5 rounded-full text-xs sm:text-sm"
+              x-text="showAllFaqs ? 'Show Fewer Questions' : 'See All Questions (' + faqs.length + ')'"
+            ></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         SECTION 7: FULL-BLEED ARCHITECTURAL PRE-FOOTER CTA BANNER
+         ==================================================================== -->
+    <section id="contact-cta" class="relative overflow-hidden bg-ink text-white" data-surface="dark">
+      <img
+        src="assets/images/cta-villa.jpg"
+        alt="Modern timber and concrete Hearthaven residence under clear daylight"
+        width="1800"
+        height="1100"
+        loading="lazy"
+        data-parallax-bg
+        class="absolute inset-0 w-full h-full object-cover object-center"
+      />
+      <div class="absolute inset-0 bg-gradient-to-b from-black/60 via-black/55 to-black/75"></div>
+
+      <div class="hh-container relative z-10 py-16 sm:py-24 lg:py-28 flex flex-col justify-between gap-12">
+        <!-- Subtle Top Value Markers (Matching Reference Banner Strip) -->
+        <div class="flex flex-wrap items-center justify-center sm:justify-between gap-x-6 gap-y-2 text-xs text-white/80 font-medium border-b border-white/15 pb-4">
+          <span>Verified Listings</span>
+          <span>3D Architectural Tours</span>
+          <span>Private Advisory</span>
+          <span>Clear Closing Timeline</span>
+          <span>Dedicated Local Team</span>
+        </div>
+
+        <!-- Centered Headline & Lime CTA -->
+        <div class="text-center max-w-3xl mx-auto">
+          <h2 class="font-display font-bold text-white leading-tight" style="font-size: var(--text-h2);">
+            Start Your Journey Toward Finding The Perfect Home With Hearthaven's Trusted Experts
+          </h2>
+          <div class="mt-7 flex flex-wrap items-center justify-center gap-3">
+            <button
+              type="button"
+              @click="openConsultModal(activeExpert.name, 'Schedule Private Consultation')"
+              class="hh-btn-lime min-h-[48px] px-7 py-3 rounded-full text-sm inline-flex items-center gap-2"
+            >
+              <span>Schedule a Consultation</span>
+              <span aria-hidden="true">&#8594;</span>
+            </button>
+            <a
+              href="#properties"
+              class="min-h-[48px] px-6 py-3 rounded-full bg-white/15 text-white border border-white/30 backdrop-blur-md text-sm font-semibold inline-flex items-center hover:bg-white/25 transition-colors"
+            >
+              Browse Residences
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ======================================================================
+       FOOTER + MONUMENTAL EDGE-TO-EDGE HEARTHAVEN DISPLAY WORDMARK
+       ====================================================================== -->
+  <footer class="bg-white text-ink pt-14 sm:pt-16 lg:pt-20">
+    <div class="hh-container">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 pb-12 sm:pb-16">
+        <!-- Newsletter Column -->
+        <div class="lg:col-span-5 max-w-md">
+          <h2 class="font-display font-bold text-xl sm:text-2xl text-ink leading-snug">
+            Stay In The Know<br />With Hearthaven
+          </h2>
+          <p class="mt-2.5 text-sm text-muted leading-relaxed">
+            Receive weekly off-market architectural listings, neighborhood pricing briefs, and open-house invitations.
+          </p>
+
+          <form @submit.prevent="submitNewsletter()" class="mt-5" novalidate>
+            <label for="footer-newsletter" class="sr-only">Email address</label>
+            <div class="flex flex-col xs:flex-row items-stretch xs:items-center gap-2 rounded-2xl xs:rounded-full bg-surface p-1.5 border border-black/10 focus-within:border-ink transition-colors">
+              <input
+                id="footer-newsletter"
+                type="email"
+                x-model="newsletterEmail"
+                placeholder="Enter your email"
+                autocomplete="email"
+                class="flex-1 min-w-0 min-h-[42px] bg-transparent px-4 text-sm text-ink placeholder:text-muted focus:outline-none"
+              />
+              <button
+                type="submit"
+                class="hh-btn-lime min-h-[42px] px-5 py-2 rounded-xl xs:rounded-full text-xs sm:text-sm shrink-0"
+              >
+                Subscribe
+              </button>
+            </div>
+            <p
+              x-show="newsletterError"
+              x-cloak
+              role="alert"
+              class="mt-2 text-xs font-medium text-red-700"
+              x-text="newsletterError"
+            ></p>
+            <p
+              x-show="newsletterSuccess"
+              x-cloak
+              class="mt-2 text-xs font-medium text-[#226A0B]"
+            >
+              You are subscribed. Watch your inbox for our next architectural brief.
+            </p>
+          </form>
+        </div>
+
+        <!-- Structured Navigation Columns -->
+        <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-x-5 gap-y-8 text-sm">
+          <div class="min-w-0">
+            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-ink mb-3.5">Explore</h3>
+            <ul class="space-y-2.5 text-muted">
+              <li><a href="#home" class="hover:text-ink transition-colors">Home</a></li>
+              <li><a href="#properties" class="hover:text-ink transition-colors">Properties</a></li>
+              <li><a href="#about" class="hover:text-ink transition-colors">Our Mission</a></li>
+              <li><a href="#faq" class="hover:text-ink transition-colors">FAQ</a></li>
+            </ul>
+          </div>
+
+          <div class="min-w-0">
+            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-ink mb-3.5">Services</h3>
+            <ul class="space-y-2.5 text-muted">
+              <li><button type="button" @click="listingMode='Buy'; scrollTo('#properties')" class="hover:text-ink transition-colors text-left">Buy a Residence</button></li>
+              <li><button type="button" @click="listingMode='Rent'; scrollTo('#properties')" class="hover:text-ink transition-colors text-left">Luxury Rentals</button></li>
+              <li><button type="button" @click="openConsultModal(activeExpert.name, 'Sell My Property')" class="hover:text-ink transition-colors text-left">Sell With Us</button></li>
+              <li><button type="button" @click="toggleHero3D(); scrollTo('#home')" class="hover:text-ink transition-colors text-left">3D Villa Tours</button></li>
+            </ul>
+          </div>
+
+          <div class="min-w-0">
+            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-ink mb-3.5">Advisory</h3>
+            <ul class="space-y-2.5 text-muted">
+              <li><a href="#experts" class="hover:text-ink transition-colors">Meet Advisors</a></li>
+              <li><a href="#testimonials" class="hover:text-ink transition-colors">Client Reviews</a></li>
+              <li><button type="button" @click="openStoryModal()" class="hover:text-ink transition-colors text-left">Success Stories</button></li>
+              <li><button type="button" @click="openConsultModal(activeExpert.name, 'Valuation Estimate')" class="hover:text-ink transition-colors text-left">Home Valuation</button></li>
+            </ul>
+          </div>
+
+          <div class="min-w-0">
+            <h3 class="font-display font-bold text-xs uppercase tracking-wider text-ink mb-3.5">Offices</h3>
+            <ul class="space-y-2.5 text-muted">
+              <li>Malibu, Coastal District</li>
+              <li>Austin, Clarksville</li>
+              <li><a href="mailto:hello@hearthaven.example" class="break-all sm:break-words hover:text-ink transition-colors">hello@hearthaven.example</a></li>
+              <li>Mon to Sat, 9am to 6pm</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Compact Legal & Credit Bar -->
+      <div class="pb-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-muted border-t border-black/10 pt-5">
+        <p>&copy; 2026 Hearthaven Realty Group. All rights reserved.</p>
+        <p>Architectural photography via Unsplash. Interactive 3D engine powered by Three.js.</p>
+      </div>
+
+      <!-- Monumental Edge-to-Edge Hearthaven Display Wordmark Over Architecture -->
+      <div class="hh-footer-monument" aria-hidden="true">
+        <img
+          src="assets/images/hero-villa.jpg"
+          alt=""
+          width="1600"
+          height="420"
+          loading="lazy"
+          class="hh-footer-monument__photo"
+        />
+        <span class="hh-footer-monument__wordmark">Hearthaven</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       MODAL 1: PROPERTY DETAIL + LIVE 3D MODEL + MORTGAGE ESTIMATOR
+       ====================================================================== -->
+  <div
+    x-show="selectedProperty"
+    x-cloak
+    x-transition.opacity.duration.200ms
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="property-modal-title"
+    class="fixed inset-0 z-[70] flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-sm"
+    @click.self="closePropertyModal()"
+  >
+    <div
+      x-show="selectedProperty"
+      class="w-full max-w-4xl max-h-[92dvh] overflow-y-auto rounded-3xl bg-white text-ink shadow-2xl border border-black/10"
+      data-lenis-prevent
+    >
+      <template x-if="selectedProperty">
+        <div>
+          <!-- Modal Header -->
+          <div class="sticky top-0 z-20 flex items-center justify-between gap-3 bg-white/95 backdrop-blur-md px-5 sm:px-7 py-4 border-b border-black/10">
+            <div class="min-w-0">
+              <h2 id="property-modal-title" class="font-display font-bold text-lg sm:text-xl text-ink truncate" x-text="selectedProperty.title"></h2>
+              <p class="text-xs sm:text-sm text-muted" x-text="selectedProperty.location + ' · ' + selectedProperty.category"></p>
+            </div>
+            <button
+              type="button"
+              @click="closePropertyModal()"
+              aria-label="Close property details"
+              class="w-11 h-11 rounded-full bg-surface grid place-items-center text-ink hover:bg-ink hover:text-white transition-colors shrink-0"
+            >
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M6 6l12 12M18 6l-12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div class="p-5 sm:p-7 space-y-6">
+            <!-- Photo / Interactive 3D Model Switcher -->
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div class="inline-flex rounded-full bg-surface p-1 gap-1" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="(propertyModalTab === 'photo').toString()"
+                  @click="switchPropertyTab('photo')"
+                  class="min-h-[38px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors"
+                  :class="propertyModalTab === 'photo' ? 'bg-ink text-white' : 'text-ink/75 hover:text-ink'"
+                >
+                  Photograph
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  :aria-selected="(propertyModalTab === '3d').toString()"
+                  @click="switchPropertyTab('3d')"
+                  class="min-h-[38px] px-4 py-1.5 rounded-full text-xs sm:text-sm font-semibold transition-colors"
+                  :class="propertyModalTab === '3d' ? 'bg-limebrand text-ink' : 'text-ink/75 hover:text-ink'"
+                >
+                  Interactive 3D Model
+                </button>
+              </div>
+
+              <div x-show="propertyModalTab === '3d'" class="flex items-center gap-2">
+                <button
+                  type="button"
+                  @click="toggleModal3DRotation()"
+                  class="min-h-[36px] px-3.5 py-1 rounded-full border border-black/15 text-xs font-semibold hover:bg-surface"
+                  x-text="modal3dRotating ? 'Pause Spin' : 'Resume Spin'"
+                ></button>
+                <button
+                  type="button"
+                  @click="toggleModal3DLighting()"
+                  class="min-h-[36px] px-3.5 py-1 rounded-full border border-black/15 text-xs font-semibold hover:bg-surface"
+                  x-text="modal3dSunset ? 'Daylight' : 'Sunset'"
+                ></button>
+              </div>
+            </div>
+
+            <!-- Media Stage -->
+            <div class="relative aspect-[16/9] w-full overflow-hidden rounded-2xl bg-surface">
+              <img
+                x-show="propertyModalTab === 'photo'"
+                :src="selectedProperty.image"
+                :alt="selectedProperty.alt"
+                class="w-full h-full object-cover"
+              />
+              <div
+                x-show="propertyModalTab === '3d'"
+                id="modal-3d-stage"
+                class="hh-canvas-stage"
+                aria-label="Interactive 3D architectural model. Drag to rotate."
+              ></div>
+            </div>
+
+            <!-- Specs + Interactive Mortgage Estimator -->
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
+              <div class="md:col-span-7 space-y-4">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <p class="font-display font-extrabold text-2xl sm:text-3xl text-ink" x-text="selectedProperty.priceFormatted"></p>
+                  <span class="text-xs sm:text-sm font-medium text-muted" x-text="'Est. rental: ' + selectedProperty.rentFormatted"></span>
+                </div>
+
+                <p class="text-sm text-muted leading-relaxed" x-text="selectedProperty.summary"></p>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-2">
+                  <div class="rounded-xl bg-surface p-3">
+                    <p class="text-[11px] text-muted">Bedrooms</p>
+                    <p class="font-display font-bold text-base text-ink" x-text="selectedProperty.beds"></p>
+                  </div>
+                  <div class="rounded-xl bg-surface p-3">
+                    <p class="text-[11px] text-muted">Bathrooms</p>
+                    <p class="font-display font-bold text-base text-ink" x-text="selectedProperty.baths"></p>
+                  </div>
+                  <div class="rounded-xl bg-surface p-3">
+                    <p class="text-[11px] text-muted">Interior Area</p>
+                    <p class="font-display font-bold text-sm text-ink" x-text="selectedProperty.sqft"></p>
+                  </div>
+                  <div class="rounded-xl bg-surface p-3">
+                    <p class="text-[11px] text-muted">Completed</p>
+                    <p class="font-display font-bold text-base text-ink" x-text="selectedProperty.yearBuilt"></p>
+                  </div>
+                </div>
+
+                <div>
+                  <h3 class="font-display font-bold text-sm text-ink mb-2">Architectural Highlights</h3>
+                  <ul class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm text-muted">
+                    <template x-for="hl in selectedProperty.highlights" :key="hl">
+                      <li class="flex items-center gap-2">
+                        <span class="w-2 h-2 rounded-full bg-limebrand shrink-0"></span>
+                        <span x-text="hl"></span>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </div>
+
+              <!-- Live Monthly Payment Estimator -->
+              <div class="md:col-span-5 rounded-2xl bg-surface p-5 flex flex-col justify-between gap-4">
+                <div>
+                  <h3 class="font-display font-bold text-sm text-ink">30-Year Payment Estimator</h3>
+                  <p class="mt-1 font-display font-extrabold text-3xl text-ink">
+                    <span x-text="estimatedMonthlyPayment"></span><span class="text-xs font-medium text-muted"> / month</span>
+                  </p>
+
+                  <div class="mt-4 space-y-3">
+                    <div>
+                      <div class="flex justify-between text-xs font-medium text-ink mb-1">
+                        <label for="dp-slider">Down Payment</label>
+                        <span x-text="downPaymentPct + '%'"></span>
+                      </div>
+                      <input
+                        id="dp-slider"
+                        type="range"
+                        min="10"
+                        max="50"
+                        step="5"
+                        x-model.number="downPaymentPct"
+                        class="w-full accent-ink"
+                      />
+                    </div>
+                    <p class="text-[11px] text-muted">
+                      Principal &amp; interest estimate at <span x-text="interestRate"></span>% fixed APR. Taxes and insurance vary by county.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="space-y-2">
+                  <button
+                    type="button"
+                    @click="requestPrivateTour()"
+                    :disabled="tourRequestSent"
+                    class="hh-btn-lime w-full min-h-[46px] px-5 py-3 rounded-full text-sm"
+                    x-text="tourRequestSent ? 'Tour Requested' : 'Request Private Tour'"
+                  ></button>
+                  <button
+                    type="button"
+                    @click="const t = selectedProperty.title; closePropertyModal(); openConsultModal(activeExpert.name, 'Inquiry: ' + t)"
+                    class="w-full min-h-[44px] px-5 py-2.5 rounded-full border border-black/15 text-xs sm:text-sm font-semibold text-ink hover:bg-white transition-colors"
+                  >
+                    Speak With an Advisor
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 2: CONSULTATION BOOKING FORM
+       ====================================================================== -->
+  <div
+    x-show="consultModalOpen"
+    x-cloak
+    x-transition.opacity.duration.200ms
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="consult-modal-title"
+    class="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-sm"
+    @click.self="closeConsultModal()"
+  >
+    <div class="w-full max-w-lg max-h-[92dvh] overflow-y-auto rounded-3xl bg-white text-ink shadow-2xl p-5 sm:p-7" data-lenis-prevent>
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h2 id="consult-modal-title" class="font-display font-bold text-xl sm:text-2xl text-ink">
+            Schedule a Private Consultation
+          </h2>
+          <p class="mt-1 text-xs sm:text-sm text-muted">
+            Direct response from a dedicated Hearthaven advisor within two business hours.
+          </p>
+        </div>
+        <button
+          type="button"
+          @click="closeConsultModal()"
+          aria-label="Close consultation form"
+          class="w-11 h-11 rounded-full bg-surface grid place-items-center text-ink hover:bg-ink hover:text-white transition-colors shrink-0"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 6l12 12M18 6l-12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form @submit.prevent="submitConsultForm()" class="mt-5 space-y-4" novalidate>
+        <div>
+          <label for="consult-name" class="block text-xs font-semibold text-ink mb-1.5">Full Name</label>
+          <input
+            id="consult-name"
+            type="text"
+            x-model="consultForm.name"
+            placeholder="Alex Morgan"
+            required
+            class="w-full min-h-[46px] rounded-xl bg-surface border border-transparent focus:border-ink px-4 text-sm text-ink focus:outline-none"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="consult-email" class="block text-xs font-semibold text-ink mb-1.5">Email Address</label>
+            <input
+              id="consult-email"
+              type="email"
+              x-model="consultForm.email"
+              placeholder="alex@domain.example"
+              required
+              class="w-full min-h-[46px] rounded-xl bg-surface border border-transparent focus:border-ink px-4 text-sm text-ink focus:outline-none"
+            />
+          </div>
+          <div>
+            <label for="consult-advisor" class="block text-xs font-semibold text-ink mb-1.5">Preferred Advisor</label>
+            <select
+              id="consult-advisor"
+              x-model="consultForm.advisor"
+              class="w-full min-h-[46px] rounded-xl bg-surface border border-transparent focus:border-ink px-3.5 text-sm text-ink"
+            >
+              <template x-for="exp in experts" :key="exp.id">
+                <option :value="exp.name" x-text="exp.name + ' (' + exp.role + ')'"></option>
+              </template>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="consult-topic" class="block text-xs font-semibold text-ink mb-1.5">How Can We Help?</label>
+          <input
+            id="consult-topic"
+            type="text"
+            x-model="consultForm.interest"
+            class="w-full min-h-[46px] rounded-xl bg-surface border border-transparent focus:border-ink px-4 text-sm text-ink focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="consult-notes" class="block text-xs font-semibold text-ink mb-1.5">Preferred Neighborhood or Notes</label>
+          <textarea
+            id="consult-notes"
+            rows="3"
+            x-model="consultForm.message"
+            placeholder="Share your target timeline, bedroom count, or questions..."
+            class="w-full rounded-xl bg-surface border border-transparent focus:border-ink p-4 text-sm text-ink focus:outline-none"
+          ></textarea>
+        </div>
+
+        <p
+          x-show="consultError"
+          x-cloak
+          role="alert"
+          class="text-xs font-medium text-red-700"
+          x-text="consultError"
+        ></p>
+
+        <button
+          type="submit"
+          :disabled="consultSubmitting"
+          class="hh-btn-lime w-full min-h-[48px] px-6 py-3 rounded-full text-sm"
+          x-text="consultSubmitting ? 'Sending Request...' : 'Confirm Consultation Request'"
+        ></button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       MODAL 3: CLIENT CASE STUDY (BUDI & MIRA)
+       ====================================================================== -->
+  <div
+    x-show="storyModalOpen"
+    x-cloak
+    x-transition.opacity.duration.200ms
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="story-modal-title"
+    class="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-6 bg-black/65 backdrop-blur-sm"
+    @click.self="closeStoryModal()"
+  >
+    <div class="w-full max-w-xl max-h-[90dvh] overflow-y-auto rounded-3xl bg-white text-ink shadow-2xl p-5 sm:p-7" data-lenis-prevent>
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="text-xs font-semibold text-muted">Client Case Study</span>
+          <h2 id="story-modal-title" class="mt-1 font-display font-bold text-xl sm:text-2xl text-ink">
+            How Budi &amp; Mira Found Their Dream Home in Just 10 Days
+          </h2>
+        </div>
+        <button
+          type="button"
+          @click="closeStoryModal()"
+          aria-label="Close case study"
+          class="w-11 h-11 rounded-full bg-surface grid place-items-center text-ink hover:bg-ink hover:text-white transition-colors shrink-0"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M6 6l12 12M18 6l-12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <img
+        src="assets/images/testimonial-couple.jpg"
+        alt="Inside Budi and Mira's newly purchased sunlit residence"
+        class="mt-4 aspect-[16/9] w-full rounded-2xl object-cover"
+      />
+
+      <div class="mt-5 space-y-3 text-sm text-muted leading-relaxed">
+        <p>
+          Relocating with a tight school-year deadline, Budi and Mira needed a four-bedroom modern home with natural light, a quiet street, and zero deferred structural maintenance.
+        </p>
+        <p>
+          Their Hearthaven advisor narrowed 42 neighborhood listings down to 5 verified properties within 48 hours, previewed 3 residences in interactive 3D, and completed an accepted offer with full inspection sign-off by Day 10.
+        </p>
+      </div>
+
+      <div class="mt-6 flex justify-end">
+        <button
+          type="button"
+          @click="closeStoryModal(); openConsultModal('Aria Patel', 'Relocation Home Search')"
+          class="hh-btn-lime min-h-[44px] px-6 py-2.5 rounded-full text-sm"
+        >
+          Plan Your Move With Us
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================================
+       ACCESSIBLE LIVE TOAST NOTIFICATION
+       ====================================================================== -->
+  <div
+    x-show="toastVisible"
+    x-cloak
+    x-transition:enter="transition ease-out duration-200"
+    x-transition:enter-start="opacity-0 translate-y-3"
+    x-transition:enter-end="opacity-100 translate-y-0"
+    x-transition:leave="transition ease-in duration-150"
+    x-transition:leave-start="opacity-100 translate-y-0"
+    x-transition:leave-end="opacity-0 translate-y-3"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-4 left-1/2 -translate-x-1/2 z-[80] w-[calc(100%-2rem)] max-w-md rounded-full bg-ink text-white px-5 py-3 shadow-2xl border border-white/15 flex items-center justify-between gap-3 text-xs sm:text-sm"
+  >
+    <div class="flex items-center gap-2.5 min-w-0">
+      <span class="w-2.5 h-2.5 rounded-full bg-limebrand shrink-0"></span>
+      <span class="truncate" x-text="toastMessage"></span>
+    </div>
+    <button
+      type="button"
+      @click="toastVisible = false"
+      aria-label="Dismiss notification"
+      class="text-white/75 hover:text-white font-semibold shrink-0 px-1"
+    >
+      OK
+    </button>
+  </div>
+</body>
+</html>

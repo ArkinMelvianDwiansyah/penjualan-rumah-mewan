@@ -1,0 +1,9 @@
+# Local AI agent skills (do not deploy to production)
+.agents/
+
+# OS & editor junk
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
